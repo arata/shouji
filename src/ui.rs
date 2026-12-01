@@ -63,6 +63,7 @@ pub mod theme {
     pub const GREEN: Color = rgb(0x8fc77a);
     pub const RED: Color = rgb(0xe67e6b);
     pub const BLUE: Color = rgb(0x7fb4d9);
+    pub const PURPLE: Color = rgb(0xb99ae0);
 }
 
 use theme::*;
@@ -199,9 +200,9 @@ impl App {
             .is_some_and(|r| r.ids().iter().any(|id| self.panes.get(id).is_some_and(|p| p.is_dead() && p.last_exit.as_ref().is_some_and(|e| !e.0))))
     }
 
-    /// グループ全体の状態の色（たたんだときに出す）．止まったもの → 待機中 → 動作中 → シェル → 終了の順に優先する．
+    /// グループ全体の状態の色（たたんだときに出す）．止まったもの → 待機中 → 動作中 → Enter 待ち → シェル → 終了の順に優先する．
     fn group_color(&self, gi: usize) -> Color {
-        let order = [RED, AMBER, GREEN, BLUE, FAINT];
+        let order = [RED, AMBER, GREEN, PURPLE, BLUE, FAINT];
         let mut best = order.len() - 1;
         for wi in self.group_windows(gi) {
             for id in self.windows[wi].ids() {
@@ -248,6 +249,8 @@ impl App {
             }
         } else if pane.running_shell() || pane.program().is_none() {
             ("Shell", BLUE)
+        } else if pane.at_prompt() {
+            ("Ready", PURPLE)
         } else {
             ("Running", GREEN)
         }
@@ -401,8 +404,14 @@ impl App {
         parts.push(Part::new(0, y, " Layout", style(FAINT, SIDEBAR), end));
         y += 2;
 
-        const LEGEND: [(&str, Color); 5] =
-            [("running", GREEN), ("waiting / restarting", AMBER), ("shell", BLUE), ("stopped (check it)", RED), ("finished", FAINT)];
+        const LEGEND: [(&str, Color); 6] = [
+            ("running", GREEN),
+            ("ready (press Enter)", PURPLE),
+            ("waiting / restarting", AMBER),
+            ("shell", BLUE),
+            ("stopped (check it)", RED),
+            ("finished", FAINT),
+        ];
         let legend_top = bottom.saturating_sub(LEGEND.len() as u16 + 1);
         let tree_end = if legend_top > y + 2 { legend_top } else { bottom };
 

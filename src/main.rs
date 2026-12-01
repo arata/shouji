@@ -1226,11 +1226,13 @@ impl App {
         }
     }
 
-    /// 次に check_waits が必要になる時刻（delay の待ち）．
+    /// 次に check_waits や描画が必要になる時刻（delay の待ち，状態の確認）．
     fn next_deadline(&self) -> Option<Instant> {
         // stop の実行中は，終わったかを 0.1 秒ごとに見る
         let poll = (!self.stopping.is_empty() || !self.background.is_empty()).then(|| Instant::now() + std::time::Duration::from_millis(100));
-        self.waits.values().filter_map(Wait::deadline).chain(self.restarts.values().copied()).chain(poll).min()
+        // autostart: false のコマンドが始まった・終わったことは，出力がないと届かないので見に行く
+        let prompt = self.panes.values().any(Pane::is_typeahead).then(|| Instant::now() + std::time::Duration::from_millis(300));
+        self.waits.values().filter_map(Wait::deadline).chain(self.restarts.values().copied()).chain(poll).chain(prompt).min()
     }
 
     /// 待機中のペインを（条件にかかわらず）今すぐ起動する．
@@ -1680,7 +1682,7 @@ fn run_server(name: &str, size: (u16, u16), opts: &Opts) -> Result<()> {
             let (frame, cursor, modes) = app.compose();
             let mut buf = Vec::with_capacity(1 << 14);
             renderer.draw(&mut buf, frame, cursor, modes)?;
-            if session::write_frame(&mut c.stream, session::OUTPUT, &buf).is_err() {
+            if !buf.is_empty() && session::write_frame(&mut c.stream, session::OUTPUT, &buf).is_err() {
                 client = None;
             }
         }
@@ -1692,7 +1694,7 @@ fn run_server(name: &str, size: (u16, u16), opts: &Opts) -> Result<()> {
             client = None;
         }
 
-        // delay の待ちがあれば，その時刻までにイベントがなくても起き上がる
+        // delay の待ちなどがあれば，その時刻までにイベントがなくても起き上がる
         let ev = match app.next_deadline() {
             Some(deadline) => match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                 Ok(ev) => Some(ev),

@@ -292,6 +292,17 @@ impl Pane {
         self.program.is_some() && self.proc.as_ref().is_some_and(|p| !p.is_program)
     }
 
+    /// `autostart: false` のプログラムのシェルが動いているか（コマンドの実行中も含む）．
+    pub fn is_typeahead(&self) -> bool {
+        self.program.as_ref().is_some_and(|p| !p.autostart) && self.proc.as_ref().is_some_and(|p| p.is_program)
+    }
+
+    /// `autostart: false` のシェルがプロンプトで Enter を待っているか（コマンドを実行していないか）．
+    /// コマンドの実行中は，シェルではなくコマンドのプロセスグループが前面になる．
+    pub fn at_prompt(&self) -> bool {
+        self.is_typeahead() && self.pids().is_some_and(|(pid, fg)| fg.is_none_or(|fg| fg == pid))
+    }
+
     pub fn is_dead(&self) -> bool {
         self.proc.is_none()
     }

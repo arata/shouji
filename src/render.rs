@@ -112,6 +112,7 @@ impl Frame {
 pub struct Renderer {
     prev: Option<Frame>,
     modes: Option<Modes>,
+    cursor: Option<(u16, u16)>,
 }
 
 impl Renderer {
@@ -127,6 +128,14 @@ impl Renderer {
         cursor: Option<(u16, u16)>,
         modes: Modes,
     ) -> std::io::Result<()> {
+        // 前回と同じなら何も書かない（状態を見に行くたびにカーソルの点滅が乱れないように）
+        if self.modes == Some(modes)
+            && self.cursor == cursor
+            && self.prev.as_ref().is_some_and(|p| p.w == frame.w && p.h == frame.h && p.cells == frame.cells)
+        {
+            return Ok(());
+        }
+
         queue!(out, BeginSynchronizedUpdate, Hide)?;
 
         let prev = self.prev.take().filter(|p| p.w == frame.w && p.h == frame.h);
@@ -173,6 +182,7 @@ impl Renderer {
         out.flush()?;
 
         self.prev = Some(frame);
+        self.cursor = cursor;
         Ok(())
     }
 }

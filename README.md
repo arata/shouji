@@ -170,7 +170,8 @@ start with `Ctrl-q`: press `Ctrl-q`, let go, then press the key.
 
 In a pane whose program has stopped, press `r` to run it again, `s` for a shell, or `q` to close it.
 In a pane waiting to start, press `Enter` to start it now.
-Each pane title shows the program's state (`Running`, `Waiting`, `Stopped`, `Finished`, `Shell`).
+Each pane title shows the program's state (`Running`, `Ready`, `Waiting`, `Stopped`, `Finished`, `Shell`).
+`Ready` (purple) is an `autostart: false` program whose command is not running: it waits at the shell prompt for Enter.
 Colors need a terminal with 24-bit color.
 
 ### Copy and paste

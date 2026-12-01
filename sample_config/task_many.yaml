@@ -34,7 +34,7 @@
 #              （env と違って重ねない）．pre_command: '' と書けば，そのプログラムには付けない．
 #              別のプログラムの終了を待ちたい（ビルドなど）ときは，pre_command ではなく after を使う．
 #     autostart: すぐ起動するか（省略時 true）．false なら，シェルのプロンプトにコマンドを
-#                入力した状態で待つ．Enter で実行，終わったら ↑ Enter で再実行できる．
+#                入力した状態で待つ（状態は紫の Ready）．Enter で実行，終わったら ↑ Enter で再実行できる．
 #     after:   起動を待つ相手（同じタスク内のプログラムの name．別のウィンドウでもよい）と条件（省略可）
 #                - build: done      build が正常終了（終了コード 0）したら
 #                - server: started  server が起動したら（- server だけでも同じ）
